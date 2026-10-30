@@ -78,6 +78,8 @@ export async function GET(req: Request) {
       name: names.get(p.spId) ?? `선수 ${p.spId}`,
       pos: baseLabelOfCode(p.spPosition),
       season: seasons.get(p.spId) ?? "",
+      // 강화 단계(1~13) — 앱 계산기 "스쿼드 강화 분포"(필드 추가만, 기존 소비자 영향 없음)
+      grade: p.spGrade ?? null,
     }));
 
     const formation = bestFormationId(players.map((p) => p.pos));

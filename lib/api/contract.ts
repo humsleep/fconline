@@ -192,7 +192,7 @@ export const SHAPES: Record<string, Shape> = {
   },
   FormPoint: { date: 'string', winRate: 'int', avgRating: 'number' },
   NotifItem: { postId: 'string', title: 'string', count: 'int' },
-  ImportedPlayer: { spid: 'int', name: 'string', pos: 'string', season: 'string' },
+  ImportedPlayer: { spid: 'int', name: 'string', pos: 'string', season: 'string', 'grade?': 'int' },
 };
 
 /** 라우트별 최상위 응답 형태. 키는 `METHOD 경로`(경로 파라미터는 `:name`). */
