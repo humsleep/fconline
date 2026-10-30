@@ -6,6 +6,7 @@ from app_events where env = 'appstore' and created_at > now() - interval '14 day
 group by 1 order by 1 desc;
 
 -- ② 재방문율 — 첫 방문일 기준 다음 날(D1)·7일 후(D7)에 다시 열었는가
+--    (앱 2026-11 이후 버전은 app_open.props.day 를 싣는다 — 정확한 설치일 기준은 ②-b)
 with first_seen as (
   select install_id, min((created_at at time zone 'Asia/Seoul')::date) as d0
   from app_events where env = 'appstore' group by 1
@@ -40,3 +41,33 @@ group by 1 order by 1 desc;
 select props->>'section' as section, count(*) as views, count(distinct install_id) as devices
 from app_events where env = 'appstore' and event = 'section_view' and created_at > now() - interval '30 days'
 group by 1 order by views desc;
+
+-- ②-b 설치일 기준 D1·D7 — app_open.props.day(설치일 KST 기준 경과 일수)가 있는 기기만
+with opens as (
+  select install_id, (props->>'day')::int as day,
+    (created_at at time zone 'Asia/Seoul')::date - (props->>'day')::int as d0
+  from app_events where env = 'appstore' and event = 'app_open' and props ? 'day'
+), cohort as (
+  select install_id, min(d0) as d0, bool_or(day = 1) as d1, bool_or(day = 7) as d7
+  from opens group by 1
+)
+select d0 as install_day, count(*) as installs,
+  round(100.0 * count(*) filter (where d1) / count(*), 1) as d1_pct,
+  round(100.0 * count(*) filter (where d7) / count(*), 1) as d7_pct
+from cohort where d0 > current_date - 30
+group by 1 order by 1 desc;
+
+-- ⑥ 기능별 사용률 — 최근 7일 활성 기기 중 그 기능을 한 번이라도 연 비율
+with active as (
+  select count(distinct install_id) as n from app_events
+  where env = 'appstore' and event = 'app_open' and created_at > now() - interval '7 days'
+)
+select props->>'feature' as feature, count(*) as opens, count(distinct install_id) as devices,
+  round(100.0 * count(distinct install_id) / nullif((select n from active), 0), 1) as device_pct
+from app_events where env = 'appstore' and event = 'feature_open' and created_at > now() - interval '7 days'
+group by 1 order by devices desc;
+
+-- ⑦ 리뷰 요청 — 트리거별 노출 수
+select props->>'trigger' as trigger, count(*) as prompts, count(distinct install_id) as devices
+from app_events where env = 'appstore' and event = 'review_prompt' and created_at > now() - interval '30 days'
+group by 1 order by prompts desc;

@@ -19,6 +19,10 @@ export const EVENT_NAMES = new Set([
   'account_delete',
   // 배너 슬롯(iOS AdSlot) — props.placement/event 로 배치별 노출 비교(iOS docs/ads/AD-PLACEMENT.md 5장)
   'ad_slot',
+  // 리뷰 요청 노출(iOS ReviewPrompt) — props.trigger
+  'review_prompt',
+  // 기능 사용률(iOS 탭·화면 진입) — props.feature
+  'feature_open',
 ]);
 
 /**
